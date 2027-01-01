@@ -4,7 +4,7 @@ import { describe, it, vi, afterAll, expect } from "vitest";
 describe("setProportions", () => {
   const windowSpy = vi.spyOn(window, "window", "get");
   function mockWindowSize(innerWidth: number, innerHeight: number) {
-    const val = { innerWidth, innerHeight } as Window & typeof global;
+    const val = { innerWidth, innerHeight } as Window & typeof globalThis;
     windowSpy.mockReturnValue(val);
   }
 

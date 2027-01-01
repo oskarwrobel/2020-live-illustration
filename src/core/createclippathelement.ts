@@ -17,14 +17,14 @@ export default function createClipPathElement(config: Config): SVGClipPathElemen
   const clipPathElement = createXmlElement("clipPath", {
     id,
   }) as SVGClipPathElement;
-  const source = document.querySelector(config.source);
+  const source = document.querySelector(config.source)!;
 
   source.removeAttribute("id");
-  source.parentNode.insertBefore(clipPathElement, source);
+  source.parentNode!.insertBefore(clipPathElement, source);
   clipPathElement.appendChild(source);
 
   for (const target of config.targets) {
-    updateXmlElement(document.querySelector(target), {
+    updateXmlElement(document.querySelector(target)!, {
       "clip-path": `url(${"#" + id})`,
     });
   }

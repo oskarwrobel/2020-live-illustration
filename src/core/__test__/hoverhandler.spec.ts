@@ -16,12 +16,12 @@ describe("hoverHandler", () => {
     element.dispatchEvent(new MouseEvent("mouseenter"));
     expect(hoverSpy.mock.calls.length).equal(1);
     expect(leaveSpy.mock.calls.length).equal(0);
-    expect(hoverSpy.mock.lastCall[0]).to.instanceof(MouseEvent);
+    expect(hoverSpy.mock.lastCall![0]).to.instanceof(MouseEvent);
 
     element.dispatchEvent(new MouseEvent("mouseleave"));
     expect(hoverSpy.mock.calls.length).equal(1); // Still once.
     expect(leaveSpy.mock.calls.length).equal(1);
-    expect(leaveSpy.mock.lastCall[0]).to.instanceof(MouseEvent);
+    expect(leaveSpy.mock.lastCall![0]).to.instanceof(MouseEvent);
   });
 
   it("should return destructor function to detach events", () => {

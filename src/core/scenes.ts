@@ -17,7 +17,7 @@ export default class Scenes {
   private readonly _pathToScene: Map<string, Scene> = new Map();
   readonly element: HTMLElement;
   readonly proportions: string;
-  current: Scene;
+  current?: Scene | null;
 
   private _resizeHandler = (): void => setProportions(this.element, this.proportions);
   private _throttledResizeHandler = throttle(this._resizeHandler, 100, {
@@ -61,7 +61,7 @@ export default class Scenes {
 
   async show(nameOrPath: string): Promise<void> {
     await this._show(nameOrPath);
-    this._updateUrl(this.current.path);
+    this._updateUrl(this.current!.path);
   }
 
   private async _show(nameOrPath: string): Promise<void> {
@@ -85,9 +85,11 @@ export default class Scenes {
   }
 
   private _detachCurrentScene(): void {
-    this.current.detach();
+    const current = this.current!;
+
+    current.detach();
     this.element.innerHTML = "";
-    this.element.classList.remove("scene-" + this.current.name);
+    this.element.classList.remove("scene-" + current.name);
     this.current = null;
   }
 
@@ -100,8 +102,8 @@ export default class Scenes {
     window.removeEventListener("orientationchange", this._resizeHandler);
     window.removeEventListener("popstate", this._popstateHandler);
 
-    this.element.style.width = null;
-    this.element.style.height = null;
+    this.element.style.width = "";
+    this.element.style.height = "";
 
     if (this.current) {
       this._detachCurrentScene();
@@ -117,7 +119,7 @@ export class Scene {
   readonly path: string;
   data: any = {};
   private readonly _creator: SceneCreator;
-  private _destructor: SceneDestructor;
+  private _destructor?: SceneDestructor;
 
   constructor(name: string, config: SceneConfig) {
     this.name = name;
@@ -130,7 +132,7 @@ export class Scene {
   }
 
   detach(): void {
-    this._destructor();
+    this._destructor?.();
   }
 }
 

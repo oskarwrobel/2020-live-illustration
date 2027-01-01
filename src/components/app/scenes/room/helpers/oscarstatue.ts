@@ -1,9 +1,10 @@
 import { gsap } from "gsap";
 import Scenes from "../../../../../core/scenes";
 import createClipPathElement from "../../../../../core/createclippathelement";
+import { query } from "../../../../../core/query";
 
 export default function oscarStatue(scenes: Scenes): () => void {
-  document.querySelector("#oscar-small").addEventListener("click", () => {
+  query("#oscar-small").addEventListener("click", () => {
     scenes.show("oscar");
   });
 

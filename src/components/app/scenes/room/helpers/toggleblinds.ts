@@ -5,7 +5,7 @@ const maxShift = 18 * singleShift + 14;
 const duration = 1.2;
 
 const data: { value: number } = { value: 0 };
-let animation: gsap.core.Tween;
+let animation: gsap.core.Tween | undefined;
 
 export function openBlinds(blinds: Element[]): void {
   if (animation) {
@@ -34,11 +34,11 @@ export function closeBlinds(blinds: Element[]): gsap.core.Tween {
     animation.kill();
   }
 
-  return gsap.to(data, {
+  const tween = gsap.to(data, {
     value: 0,
     duration,
     onStart() {
-      animation = this as gsap.core.Tween;
+      animation = tween;
     },
     onUpdate() {
       const mostTopBlind = Math.floor(maxShift / singleShift);
@@ -52,4 +52,6 @@ export function closeBlinds(blinds: Element[]): gsap.core.Tween {
       }
     },
   });
+
+  return tween;
 }

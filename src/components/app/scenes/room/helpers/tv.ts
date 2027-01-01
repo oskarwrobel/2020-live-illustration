@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import { random } from "lodash-es";
 import createClipPathElement from "../../../../../core/createclippathelement";
 import sendEvent from "../../../../../core/sendevent";
+import { query } from "../../../../../core/query";
 
 type Channel = {
   screen: SVGGElement;
@@ -12,8 +13,8 @@ type Channel = {
 
 let isFirstTime = true;
 let isOn = true;
-let turnOffAnimation: gsap.core.Timeline;
-let screenMask: SVGClipPathElement;
+let turnOffAnimation: gsap.core.Timeline | null = null;
+let screenMask: SVGClipPathElement | null = null;
 
 export default function tv(illustrationData: any): () => void {
   screenMask = createClipPathElement({
@@ -51,7 +52,7 @@ export default function tv(illustrationData: any): () => void {
   // Reset initial states.
   channels.forEach((channel: any, i: number) => {
     channel.screen.style.display = "none";
-    channel.button.style.visibility = null;
+    channel.button.style.visibility = "";
     channels[i].button.addEventListener("mousedown", () => {
       sendEvent("tv", "switchChannel", "buttonClick", i);
       switchChannel(i, channels, illustrationData);
@@ -59,19 +60,19 @@ export default function tv(illustrationData: any): () => void {
   });
 
   // Turn off tv after clicking red button.
-  document.querySelector("#button-0-on").addEventListener("mousedown", (evt: MouseEvent) => {
+  query("#button-0-on").addEventListener("mousedown", (evt) => {
     const target = evt.currentTarget as SVGGElement;
 
     target.style.visibility = "hidden";
-    document.addEventListener("mouseup", () => (target.style.visibility = null));
+    document.addEventListener("mouseup", () => (target.style.visibility = ""));
 
     if (isOn) {
-      turnOffTv(illustrationData.channelNumber, channels, illustrationData);
+      turnOffTv(channels, illustrationData);
     }
   });
 
   // Switch channel after clicking on the screen.
-  document.querySelector("#screen").addEventListener("click", () => {
+  query("#screen").addEventListener("click", () => {
     let nextChannel: number;
 
     if (illustrationData.channelNumber === undefined) {
@@ -106,28 +107,28 @@ export default function tv(illustrationData: any): () => void {
   };
 }
 
-function turnOffTv(channelNumber: number, channels: Channel[], illustrationData: any): void {
+function turnOffTv(channels: Channel[], illustrationData: any): void {
   sendEvent("tv", "off");
   isOn = false;
 
   // Channel button should be released immediately as TV is turned off.
-  channels[illustrationData.channelNumber].button.style.visibility = null;
+  channels[illustrationData.channelNumber].button.style.visibility = "";
 
-  gsap
+  const timeline = gsap
     .timeline({
       onStart() {
-        turnOffAnimation = this as gsap.core.Timeline;
+        turnOffAnimation = timeline;
       },
       onComplete() {
         turnOffAnimation = null;
-        gsap.set(["#tv-off-shape", screenMask.firstChild], {
+        gsap.set(["#tv-off-shape", screenMask!.firstChild!], {
           scaleY: 1,
           opacity: 0,
         });
         turnOffChannel(illustrationData.channelNumber, channels, illustrationData);
       },
     })
-    .to(screenMask.firstChild, {
+    .to(screenMask!.firstChild!, {
       scaleY: 0,
       duration: 1,
       transformOrigin: "center center",
@@ -142,7 +143,7 @@ function turnOnTv(): void {
   if (turnOffAnimation) {
     turnOffAnimation.kill();
     turnOffAnimation = null;
-    gsap.set(["#tv-off-shape", screenMask.firstChild], {
+    gsap.set(["#tv-off-shape", screenMask!.firstChild!], {
       scaleY: 1,
       opacity: 0,
     });
@@ -164,7 +165,7 @@ function turnOnChannel(channelNumber: number, channels: Channel[], illustrationD
     turnOnTv();
   }
 
-  channel.screen.style.display = null;
+  channel.screen.style.display = "";
   channel.button.style.visibility = "hidden";
 
   if (channel.pendingAnimations.size) {
@@ -179,7 +180,7 @@ function turnOnChannel(channelNumber: number, channels: Channel[], illustrationD
 function turnOffChannel(channelNumber: number, channels: Channel[], illustrationData: any): void {
   const channel = channels[channelNumber];
 
-  channel.button.style.visibility = null;
+  channel.button.style.visibility = "";
   channel.screen.style.display = "none";
   illustrationData.channelNumber = undefined;
   channel.pendingAnimations.forEach((animation) => animation.pause());

@@ -1,9 +1,10 @@
 import { gsap } from "gsap";
 import Scenes from "../../../../../core/scenes";
 import createClipPathElement from "../../../../../core/createclippathelement";
+import { query } from "../../../../../core/query";
 
 export default function postcard(scenes: Scenes): () => void {
-  document.querySelector("#postcard-small").addEventListener("click", () => {
+  query("#postcard-small").addEventListener("click", () => {
     scenes.show("postcard");
   });
 

@@ -1,4 +1,4 @@
-import Scenes, { SceneDestructor } from "../../../../core/scenes";
+import Scenes, { type SceneDestructor } from "../../../../core/scenes";
 
 import createSvgElement from "../../../../core/createsvgelement";
 import parallax from "../../../../core/parallax";
@@ -57,7 +57,7 @@ export default function roomSceneCreator(scenes: Scenes): SceneDestructor {
 
   // TV
   // -------------------------------------------------------------------------------------------------------------- //
-  const tvDestructor = tv(scenes.current.data);
+  const tvDestructor = tv(scenes.current!.data);
 
   // Oscar statue
   // -------------------------------------------------------------------------------------------------------------- //

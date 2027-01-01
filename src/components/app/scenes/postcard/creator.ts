@@ -1,5 +1,5 @@
 import { gsap } from "gsap";
-import Scenes, { SceneDestructor } from "../../../../core/scenes";
+import Scenes, { type SceneDestructor } from "../../../../core/scenes";
 import createSvgElement from "../../../../core/createsvgelement";
 
 import postcardSvgString from "./images/postcard.svg";

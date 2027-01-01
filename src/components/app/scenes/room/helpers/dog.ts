@@ -1,4 +1,5 @@
 import { gsap } from "gsap";
+import { query } from "../../../../../core/query";
 import sendEvent from "../../../../../core/sendevent";
 import hoverHandler from "../../../../../core/hoverhandler";
 
@@ -9,7 +10,7 @@ export default function dog(): () => void {
   });
   let eventTimeoutId: ReturnType<typeof setTimeout>;
 
-  hoverHandler(document.querySelector("#leash"), {
+  hoverHandler(query("#leash"), {
     enter: () => {
       smileAnimation.play();
       eventTimeoutId = setTimeout(() => {

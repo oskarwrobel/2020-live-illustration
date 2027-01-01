@@ -1,4 +1,4 @@
-import Scenes, { SceneDestructor } from "../../../../core/scenes";
+import Scenes, { type SceneDestructor } from "../../../../core/scenes";
 
 import createSvgElement from "../../../../core/createsvgelement";
 import createBackButton from "../../../backbutton/createbackbutton";

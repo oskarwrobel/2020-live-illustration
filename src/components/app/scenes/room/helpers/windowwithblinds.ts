@@ -3,6 +3,7 @@ import { random } from "lodash-es";
 import { openBlinds, closeBlinds } from "./toggleblinds";
 import Scenes from "../../../../../core/scenes";
 import sendEvent from "../../../../../core/sendevent";
+import { query } from "../../../../../core/query";
 
 type Side = -1 | 1;
 
@@ -53,10 +54,10 @@ const cloudToLevel: Map<SVGGElement, number> = new Map();
 
 // Two separate planes (svg groups) are used to pretend one plane flying two ways.
 // This variable represents the currently visible plane element.
-let currentPlane: SVGGElement;
+let currentPlane: SVGGElement | null = null;
 
 // Stores all pending animations.
-const elementToAnimation: Map<SVGGElement, gsap.core.Tween> = new Map();
+const elementToAnimation: Map<SVGGElement, gsap.core.Timeline> = new Map();
 
 export default function windowWithBlinds(scenes: Scenes): () => void {
   windowRect = (document.querySelector("#window-frame") as SVGRectElement).getBBox();
@@ -68,15 +69,15 @@ export default function windowWithBlinds(scenes: Scenes): () => void {
   const cloud2 = document.querySelector("#cloud-2") as SVGGElement;
   const cloud3 = document.querySelector("#cloud-3") as SVGGElement;
 
-  if (scenes.current.data.areBlindsOpen) {
+  if (scenes.current!.data.areBlindsOpen) {
     openBlinds(blinds);
     startAnimation([rightToLeftPlane, leftToRightPlane, cloud1, cloud2, cloud3]);
     sendEvent("blinds", "open", "init");
   }
 
-  document.querySelector("#blinds").addEventListener("click", () => {
-    if (!scenes.current.data.areBlindsOpen) {
-      scenes.current.data.areBlindsOpen = true;
+  query("#blinds").addEventListener("click", () => {
+    if (!scenes.current!.data.areBlindsOpen) {
+      scenes.current!.data.areBlindsOpen = true;
       openBlinds(blinds);
 
       // When there are already pending animations it means blinds weren't fully closed before opening.
@@ -87,7 +88,7 @@ export default function windowWithBlinds(scenes: Scenes): () => void {
 
       sendEvent("blinds", "open", "click");
     } else {
-      scenes.current.data.areBlindsOpen = false;
+      scenes.current!.data.areBlindsOpen = false;
       closeBlinds(blinds).then(stopAnimation);
       sendEvent("blinds", "close", "click");
     }
@@ -160,7 +161,7 @@ function animatePlaneInLoop(planes: SVGGElement[], config: AnimationInLoopConfig
   const randomHashTag = hashTags[random(0, hashTags.length - 1)];
   const scale = rangeToValue(config.scale);
 
-  const initialYPosition = getRandomY(currentPlane);
+  const initialYPosition = getRandomY();
   let initialXPosition: Side;
 
   if (currentPlane === leftToRightPlane) {
@@ -171,15 +172,15 @@ function animatePlaneInLoop(planes: SVGGElement[], config: AnimationInLoopConfig
     initialXPosition = -1;
   }
 
-  setBannerText(currentPlane, randomHashTag, currentPlane === leftToRightPlane);
+  setBannerText(currentPlane!, randomHashTag, currentPlane === leftToRightPlane);
 
-  animateElement(currentPlane, {
-    from: transformElementByRect(currentPlane, windowRect, {
+  animateElement(currentPlane!, {
+    from: transformElementByRect(currentPlane!, windowRect, {
       scale,
       x: initialXPosition,
       y: initialYPosition,
     }),
-    to: transformElementByRect(currentPlane, windowRect, {
+    to: transformElementByRect(currentPlane!, windowRect, {
       scale,
       x: (initialXPosition * -1) as Side,
       y: initialYPosition,
@@ -206,7 +207,7 @@ function animateCloudInLoop(element: SVGGElement, config: AnimationInLoopConfig)
   let levelIsReleased = false;
 
   const initialXPosition = 1;
-  const initialYPosition = getRandomY(element, level);
+  const initialYPosition = getRandomY(level);
 
   animateElement(element, {
     from: transformElementByRect(element, windowRect, {
@@ -238,22 +239,21 @@ function animateCloudInLoop(element: SVGGElement, config: AnimationInLoopConfig)
 }
 
 function animateElement(element: SVGGElement, config: AnimationConfig): gsap.core.Timeline {
-  let onUpdate: () => void;
+  const onProgress = config.onProgress;
+  let onUpdate: (() => void) | undefined;
 
-  if (config.onProgress) {
-    onUpdate = function onProgress(): void {
-      config.onProgress(this.progress());
-    };
+  if (onProgress) {
+    onUpdate = () => onProgress(timeline.progress());
   }
 
-  return gsap
+  const timeline = gsap
     .timeline({
       onStart() {
         if (config.progress) {
-          this.progress(config.progress);
+          timeline.progress(config.progress);
         }
 
-        elementToAnimation.set(element, this);
+        elementToAnimation.set(element, timeline);
       },
       onUpdate,
       onComplete() {
@@ -276,10 +276,12 @@ function animateElement(element: SVGGElement, config: AnimationConfig): gsap.cor
         ease: "none",
       },
     );
+
+  return timeline;
 }
 
 function transformElementByRect(element: SVGGElement, rect: SVGRect, config: TransformConfig): TransformedPosition {
-  const viewBox = element.viewportElement.getAttribute("viewBox").split(" ");
+  const viewBox = element.viewportElement!.getAttribute("viewBox")!.split(" ");
   const svgWidth = parseInt(viewBox[2]);
   const svgHeight = parseInt(viewBox[3]);
 
@@ -301,7 +303,7 @@ function transformElementByRect(element: SVGGElement, rect: SVGRect, config: Tra
   };
 }
 
-function getRandomY(element: SVGGElement, level?: number): number {
+function getRandomY(level?: number): number {
   if (level !== undefined) {
     const top = levelTopEdge + level * levelHeight;
 
@@ -314,7 +316,7 @@ function getRandomY(element: SVGGElement, level?: number): number {
   return random(minY, maxY);
 }
 
-function rangeToValue(range: Range): number {
+function rangeToValue(range?: Range): number {
   if (!range) {
     return 0;
   }
@@ -324,7 +326,7 @@ function rangeToValue(range: Range): number {
 
 function getAvailableCloudLevel(element: SVGGElement): number {
   if (cloudToLevel.has(element)) {
-    return cloudToLevel.get(element);
+    return cloudToLevel.get(element)!;
   }
 
   const availableLevels = [];
@@ -348,7 +350,7 @@ function releaseCloudLevel(element: SVGGElement): void {
 }
 
 function setBannerText(plane: SVGGElement, text: string, stickToRight = false): void {
-  const elements = plane.firstChild.firstChild.childNodes as NodeList;
+  const elements = plane.firstChild!.firstChild!.childNodes as NodeList;
   const backgroundElement = elements[0] as SVGRectElement;
   const tailElement = elements[1] as SVGPolylineElement;
   const textNode = elements[2] as SVGTextElement;
@@ -363,7 +365,7 @@ function setBannerText(plane: SVGGElement, text: string, stickToRight = false): 
   // 'stickToRight' means the plane direction is 'left to right'
   // and banner should be stretched to the left, right side should stay fixed.
   if (stickToRight) {
-    const leftBound = (plane.firstChild.childNodes[2] as SVGRectElement).getBBox().x;
+    const leftBound = (plane.firstChild!.childNodes[2] as SVGRectElement).getBBox().x;
 
     backgroundElement.setAttribute("x", String(leftBound - textWidth));
 

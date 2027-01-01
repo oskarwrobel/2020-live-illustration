@@ -21,7 +21,7 @@ describe("Scenes", () => {
 
       expect(scenes.element).to.equal(element);
       expect(scenes.proportions).to.equal("1:1");
-      expect(scenes.current).to.undefined;
+      expect(scenes.current!).to.undefined;
 
       scenes.destroy();
     });
@@ -79,7 +79,7 @@ describe("Scenes", () => {
         creator: vi.fn(() => vi.fn()),
       });
 
-      expect(scenes.current).to.undefined;
+      expect(scenes.current!).to.undefined;
 
       window.dispatchEvent(
         new PopStateEvent("popstate", {
@@ -91,7 +91,7 @@ describe("Scenes", () => {
 
       vi.advanceTimersByTime(160);
 
-      expect(scenes.current.name).to.equal("scene-1");
+      expect(scenes.current!.name).to.equal("scene-1");
 
       scenes.destroy();
     });
@@ -155,7 +155,7 @@ describe("Scenes", () => {
     it("should be rejected when scene is not defined", async () => {
       const scenes = new Scenes(element, "1:1");
 
-      let error: Error;
+      let error: unknown;
 
       try {
         await scenes.show("something");
@@ -164,7 +164,7 @@ describe("Scenes", () => {
       }
 
       expect(error).to.instanceof(Error);
-      expect(error.message).to.equal("Scene does not exist.");
+      expect((error as Error).message).to.equal("Scene does not exist.");
 
       scenes.destroy();
     });
@@ -182,7 +182,7 @@ describe("Scenes", () => {
       scenes.show("scene-1");
       await vi.runAllTimersAsync();
 
-      expect(scenes.current.name).to.equal("scene-1");
+      expect(scenes.current!.name).to.equal("scene-1");
       expect(element.classList.contains("scene-scene-1"));
       expect(creatorSpy.mock.calls.length).equal(1);
       expect(destructorSpy.mock.calls.length).equal(0);
@@ -203,7 +203,7 @@ describe("Scenes", () => {
       scenes.show("/scene-1-path");
       await vi.runAllTimersAsync();
 
-      expect(scenes.current.name).to.equal("scene-1");
+      expect(scenes.current!.name).to.equal("scene-1");
       expect(element.classList.contains("scene-scene-1"));
       expect(creatorSpy.mock.calls.length).equal(1);
       expect(destructorSpy.mock.calls.length).equal(0);
@@ -234,7 +234,7 @@ describe("Scenes", () => {
       scenes.show("scene-2");
       await vi.runAllTimersAsync();
 
-      expect(scenes.current.name).to.equal("scene-2");
+      expect(scenes.current!.name).to.equal("scene-2");
       expect(element.classList.contains("scene-scene-1")).to.false;
       expect(element.classList.contains("scene-scene-2")).to.true;
       expect(destructor1Spy.mock.calls.length).equal(1);
@@ -284,7 +284,7 @@ describe("Scenes", () => {
 
     vi.advanceTimersByTime(160);
 
-    expect(scenes.current).to.undefined;
+    expect(scenes.current!).to.undefined;
   });
 
   it("should clear current scene", async () => {
@@ -300,11 +300,11 @@ describe("Scenes", () => {
     scenes.show("scene-1");
     await vi.runAllTimersAsync();
 
-    expect(scenes.current.name).to.equal("scene-1");
+    expect(scenes.current!.name).to.equal("scene-1");
 
     scenes.destroy();
 
-    expect(scenes.current).to.null;
+    expect(scenes.current!).to.null;
     expect(destructorSpy.mock.calls.length).equal(1);
   });
 });

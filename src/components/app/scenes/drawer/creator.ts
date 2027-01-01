@@ -1,4 +1,5 @@
-import Scenes, { SceneDestructor } from "../../../../core/scenes";
+import Scenes, { type SceneDestructor } from "../../../../core/scenes";
+import { query } from "../../../../core/query";
 import { gsap } from "gsap";
 
 import createSvgElement from "../../../../core/createsvgelement";
@@ -34,7 +35,7 @@ export default function drawerSceneCreator(scenes: Scenes): SceneDestructor {
     .to("#silver", { x: -30, y: -16 })
     .to("#silver", { x: 0, y: 0, duration: 0.1 });
 
-  hoverHandler(document.querySelector("#floppy"), {
+  hoverHandler(query("#floppy"), {
     enter: () => {
       floppyAnimation.kill();
       floppyAnimation = gsap.to("#silver", { x: -30, y: -16 });

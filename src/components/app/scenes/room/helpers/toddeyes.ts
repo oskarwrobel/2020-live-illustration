@@ -1,5 +1,6 @@
 import { random, throttle, clamp } from "lodash-es";
 import sendEvent from "../../../../../core/sendevent";
+import { query } from "../../../../../core/query";
 
 let leftEyeOpened: HTMLElement;
 let leftEyeClosed: HTMLElement;
@@ -18,13 +19,13 @@ const eyeBounds = {
 };
 
 export default function toddEyes(): () => void {
-  leftEyeOpened = document.querySelector("#left-eye-opened");
-  leftEyeClosed = document.querySelector("#left-eye-closed");
-  rightEyeOpened = document.querySelector("#right-eye-opened");
-  rightEyeClosed = document.querySelector("#right-eye-closed");
+  leftEyeOpened = query("#left-eye-opened");
+  leftEyeClosed = query("#left-eye-closed");
+  rightEyeOpened = query("#right-eye-opened");
+  rightEyeClosed = query("#right-eye-closed");
 
-  const leftPupil = leftEyeOpened.querySelector("circle");
-  const rightPupil = rightEyeOpened.querySelector("circle");
+  const leftPupil = query<SVGCircleElement>("circle", leftEyeOpened);
+  const rightPupil = query<SVGCircleElement>("circle", rightEyeOpened);
 
   let leftWrapperRect = (leftPupil.parentNode as SVGGElement).getBoundingClientRect();
   let rightWrapperRect = (rightPupil.parentNode as SVGGElement).getBoundingClientRect();
@@ -73,11 +74,11 @@ function blink(): void {
 
   setTimeout(() => {
     if (!isLeftEyeHovered) {
-      leftEyeOpened.style.display = null;
+      leftEyeOpened.style.display = "";
     }
 
     if (!isRightEyeHovered) {
-      rightEyeOpened.style.display = null;
+      rightEyeOpened.style.display = "";
     }
   }, 250);
 }
@@ -115,8 +116,8 @@ function enableCloseOnHover(): void {
   });
 
   leftEyeClosed.addEventListener("mouseleave", () => {
-    leftEyeOpened.style.display = null;
-    rightEyeOpened.style.display = null;
+    leftEyeOpened.style.display = "";
+    rightEyeOpened.style.display = "";
     isLeftEyeHovered = false;
     resetTimer();
 
@@ -133,8 +134,8 @@ function enableCloseOnHover(): void {
   });
 
   rightEyeClosed.addEventListener("mouseleave", () => {
-    leftEyeOpened.style.display = null;
-    rightEyeOpened.style.display = null;
+    leftEyeOpened.style.display = "";
+    rightEyeOpened.style.display = "";
     isRightEyeHovered = false;
     resetTimer();
 
