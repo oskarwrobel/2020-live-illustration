@@ -1,38 +1,68 @@
 name: CI-CD
 
 on:
+  pull_request:
   push:
     branches:
       - master
 
-jobs:
-  Test:
-    uses: ./.github/workflows/CI.yaml
+permissions:
+  contents: read
 
-  Deploy:
+# Two deploys at once would write to the same directory.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  build:
     runs-on: ubuntu-latest
-    needs: Test
+    timeout-minutes: 10
 
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 20
-        cache: 'npm'
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
 
-    - name: Install modules
-      run: npm ci
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --run
+      - run: npm run build -- --base=/2020
 
-    - name: Build
-      run: ANALYTICS="UA-11153361-29" npm run build -- --base="/2020"
+      # An empty dist/ must fail here: the deploy's --delete would wipe the project.
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
 
-    - name: Deploy to production
-      if: github.ref == 'refs/heads/master'
-      uses: burnett01/rsync-deployments@6.0.0
-      with:
-        switches: -avzr --delete
-        path: dist/
-        remote_path: ${{ secrets.DEPLOY_PATH }}
-        remote_host: ${{ secrets.DEPLOY_HOST }}
-        remote_user: ${{ secrets.DEPLOY_USER }}
-        remote_key: ${{ secrets.DEPLOY_KEY }}
+  # A separate machine, so no npm package runs where the SSH key is.
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Deploy to production
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        # --delete removes from the server whatever dist/ lacks. DEPLOY_PATH must end in /2020/.
+        run: |
+          key="$RUNNER_TEMP/deploy_key"
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$key")
+          rsync -avz --delete \
+            -e "ssh -i $key -o StrictHostKeyChecking=accept-new" \
+            dist/ "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_PATH:?}"

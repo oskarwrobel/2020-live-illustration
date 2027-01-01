@@ -1,9 +1,4 @@
-"use strict";
-
-/* eslint-env node */
-
 import { defineConfig } from "vite";
-import { createHtmlPlugin } from "vite-plugin-html";
 import svgo from "vite-plugin-svgo";
 
 export default defineConfig({
@@ -11,10 +6,6 @@ export default defineConfig({
     environment: "jsdom",
   },
   plugins: [
-    createHtmlPlugin({
-      entry: "/src/index.ts",
-      template: "public/index.html",
-    }),
     svgo({
       multipass: true,
       plugins: [
@@ -37,7 +28,4 @@ export default defineConfig({
       ],
     }),
   ],
-  define: {
-    ANALYTICS: JSON.stringify(process.env.ANALYTICS),
-  },
 });

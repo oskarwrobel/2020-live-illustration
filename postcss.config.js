@@ -1,7 +1,5 @@
-"use strict";
+import postcssNesting from "postcss-nesting";
 
-/* eslint-env node */
-
-module.exports = {
-  plugins: { "postcss-nesting": {} },
+export default {
+  plugins: [postcssNesting()],
 };
